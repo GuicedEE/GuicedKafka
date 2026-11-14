@@ -5,6 +5,7 @@ import com.guicedee.client.services.lifecycle.IGuicePreStartup;
 import com.guicedee.kafka.implementations.*;
 
 module com.guicedee.kafka {
+    requires com.guicedee.jsonrepresentation;
     exports com.guicedee.kafka;
     exports com.guicedee.kafka.implementations;
 
