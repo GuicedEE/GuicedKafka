@@ -1,99 +1,53 @@
 package com.guicedee.kafka.implementations;
 
 import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
-import io.vertx.kafka.client.consumer.KafkaConsumer;
-import io.vertx.kafka.client.producer.KafkaProducer;
+import io.vertx.core.Context;
+import io.vertx.core.Future;
 import lombok.extern.log4j.Log4j2;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
-/**
- * Cleans up Kafka producers and consumers on application shutdown.
- */
+/** Drains owned Kafka clients before the Vert.x executors they use are shut down. */
 @Log4j2
-public class KafkaPreDestroy implements IGuicePreDestroy<KafkaPreDestroy>
-{
+public class KafkaPreDestroy implements IGuicePreDestroy<KafkaPreDestroy> {
     @Override
-    public void onDestroy()
-    {
-        log.info("Shutting down Kafka consumers and producers...");
-
-        // Close all topic-specific consumers
-        KafkaPostStartup.getTopicConsumers().forEach((topicName, consumer) -> {
-            try
-            {
-                consumer.close()
-                        .onSuccess(v -> log.debug("Kafka consumer for topic '{}' closed.", topicName))
-                        .onFailure(t -> log.error("Failed to close Kafka consumer for topic '{}'", topicName, t));
-            }
-            catch (Exception e)
-            {
-                log.error("Error closing Kafka consumer for topic '{}'", topicName, e);
-            }
-        });
-
-        // Close all package-level consumers
-        KafkaModule.getPackageConsumers().forEach((packageName, consumer) -> {
-            try
-            {
-                consumer.close()
-                        .onSuccess(v -> log.debug("Kafka consumer for package '{}' closed.", packageName))
-                        .onFailure(t -> log.error("Failed to close Kafka consumer for package '{}'", packageName, t));
-            }
-            catch (Exception e)
-            {
-                log.error("Error closing Kafka consumer for package '{}'", packageName, e);
-            }
-        });
-
-        // Close all package-level producers
-        KafkaModule.getPackageProducers().forEach((packageName, producer) -> {
-            try
-            {
-                producer.close()
-                        .onSuccess(v -> log.debug("Kafka producer for package '{}' closed.", packageName))
-                        .onFailure(t -> log.error("Failed to close Kafka producer for package '{}'", packageName, t));
-            }
-            catch (Exception e)
-            {
-                log.error("Error closing Kafka producer for package '{}'", packageName, e);
-            }
-        });
-
-        // Close all admin clients
-        KafkaModule.getAdminClients().forEach((connectionName, adminClient) -> {
-            try
-            {
-                adminClient.close()
-                        .onSuccess(v -> log.debug("Kafka admin client for connection '{}' closed.", connectionName))
-                        .onFailure(t -> log.error("Failed to close Kafka admin client for connection '{}'", connectionName, t));
-            }
-            catch (Exception e)
-            {
-                log.error("Error closing Kafka admin client for connection '{}'", connectionName, e);
-            }
-        });
-
-        // Close any admin clients created during topic creation
-        KafkaPostStartup.getAdminClients().forEach((connectionName, adminClient) -> {
-            try
-            {
-                adminClient.close()
-                        .onSuccess(v -> log.debug("Kafka post-startup admin client for '{}' closed.", connectionName))
-                        .onFailure(t -> log.error("Failed to close post-startup admin client for '{}'", connectionName, t));
-            }
-            catch (Exception e)
-            {
-                log.error("Error closing post-startup admin client for '{}'", connectionName, e);
-            }
-        });
-
-        log.info("Kafka shutdown complete.");
+    public void onDestroy() {
+        if (Context.isOnEventLoopThread()) {
+            throw new IllegalStateException("Kafka shutdown must run off the Vert.x event loop");
+        }
+        var seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        var closing = new ArrayList<Future<?>>();
+        KafkaPostStartup.getTopicConsumers().values().forEach(c -> closeOnce(c, c::close, seen, closing));
+        KafkaModule.getPackageConsumers().values().forEach(c -> closeOnce(c, c::close, seen, closing));
+        KafkaModule.getPackageProducers().values().forEach(c -> closeOnce(c, c::close, seen, closing));
+        KafkaModule.getAdminClients().values().forEach(c -> closeOnce(c, c::close, seen, closing));
+        KafkaPostStartup.getAdminClients().values().forEach(c -> closeOnce(c, c::close, seen, closing));
+        try {
+            Future.join(closing).toCompletionStage().toCompletableFuture().get(30, TimeUnit.SECONDS);
+            log.info("Kafka shutdown complete.");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while closing Kafka clients", interrupted);
+        } catch (Exception failure) {
+            throw new IllegalStateException("Could not close all Kafka clients before Vert.x shutdown", failure);
+        } finally {
+            KafkaPostStartup.getTopicConsumers().clear();
+            KafkaModule.getPackageConsumers().clear();
+            KafkaModule.getPackageProducers().clear();
+            KafkaModule.getAdminClients().clear();
+            KafkaPostStartup.getAdminClients().clear();
+        }
     }
 
-    @Override
-    public Integer sortOrder()
-    {
-        return Integer.MAX_VALUE - 100;
+    private static void closeOnce(Object client, Supplier<Future<Void>> close, Set<Object> seen, List<Future<?>> closing) {
+        if (seen.add(client)) {
+            try { closing.add(close.get()); }
+            catch (RuntimeException failure) { closing.add(Future.failedFuture(failure)); }
+        }
+    }
+
+    @Override public Integer sortOrder() {
+        return Integer.MAX_VALUE - 1000; // Kotlin drains at MAX-2000; Vert.x closes at MAX-200.
     }
 }
-
-
