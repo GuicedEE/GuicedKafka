@@ -143,8 +143,8 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         var connectionAnnotation = packageInfoClass.getAnnotation(KafkaConnectionOptions.class);
         if (connectionAnnotation != null && !packageKafkaConnections.containsKey(packageName))
         {
-            String connectionName = connectionAnnotation.value();
-            KafkaConnectionOptions wrapped = wrapConnectionOptions(connectionName, connectionAnnotation);
+            KafkaConnectionOptions wrapped = wrapConnectionOptions(connectionAnnotation.value(), connectionAnnotation);
+            String connectionName = wrapped.value();
             packageKafkaConnections.computeIfAbsent(packageName, k -> new ArrayList<>()).add(wrapped);
             packageConnectionNames.put(packageName, connectionName);
 
@@ -176,8 +176,8 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         {
             for (KafkaTopicCreate create : creates)
             {
-                String topicName = envForName(create.value(), "TOPIC_NAME", create.value());
-                KafkaTopicCreate wrapped = wrapTopicCreate(topicName, create);
+                KafkaTopicCreate wrapped = wrapTopicCreate(create.value(), create);
+                String topicName = wrapped.value();
                 topicCreateDefinitions.putIfAbsent(topicName, wrapped);
                 topicConnectionNames.putIfAbsent(topicName, connectionName);
                 log.debug("Found Kafka Topic Create - {} (partitions={}, replication={})", topicName, wrapped.partitions(), wrapped.replicationFactor());
@@ -211,8 +211,8 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         log.debug("Found Kafka Connection - {}", classInfo.getName());
 
         var connectionAnnotation = ClassLoading.loadClass(classInfo).getAnnotation(KafkaConnectionOptions.class);
-        String connectionName = connectionAnnotation.value();
-        KafkaConnectionOptions wrapped = wrapConnectionOptions(connectionName, connectionAnnotation);
+        KafkaConnectionOptions wrapped = wrapConnectionOptions(connectionAnnotation.value(), connectionAnnotation);
+        String connectionName = wrapped.value();
         packageKafkaConnections.computeIfAbsent(classInfo.getPackageName(), k -> new ArrayList<>()).add(wrapped);
         packageConnectionNames.put(classInfo.getPackageName(), connectionName);
 
@@ -249,8 +249,8 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
             completedConsumers.add(consumerClass);
 
             var topicDef = consumerClass.getAnnotation(KafkaTopicDefinition.class);
-            String topicName = topicDef.value();
             KafkaTopicDefinition wrappedDef = wrapTopicDefinition(topicDef);
+            String topicName = wrappedDef.value();
 
             topicConsumerDefinitions.put(topicName, wrappedDef);
             topicConsumerClass.put(topicName, consumerClass);
@@ -506,14 +506,9 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
      */
     static String envForName(String name, String property, String defaultValue)
     {
-        String normalizedName = name.toUpperCase().replace('-', '_').replace('.', '_');
-        String scopedKey = "KAFKA_" + normalizedName + "_" + property;
-        String scopedValue = com.guicedee.client.Environment.getSystemPropertyOrEnvironment(scopedKey, null);
-        if (scopedValue != null && !scopedValue.isBlank())
-        {
-            return scopedValue;
-        }
-        return com.guicedee.client.Environment.getSystemPropertyOrEnvironment("KAFKA_" + property, defaultValue);
+        String normalizedName = name.toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
+        return com.guicedee.client.Environment.getSystemPropertyOrEnvironment(
+                java.util.List.of("KAFKA_" + normalizedName + "_" + property, "KAFKA_" + property), defaultValue);
     }
 }
 
