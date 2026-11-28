@@ -21,9 +21,9 @@
         </license>
     </licenses>
     <scm>
-        <url>https://github.com/GuicedEE/Kafka</url>
-        <connection>scm:git:https://github.com/GuicedEE/Kafka.git</connection>
-        <developerConnection>scm:git:https://github.com/GuicedEE/Kafka.git</developerConnection>
+        <url>https://github.com/GuicedEE/GuicedKafka</url>
+        <connection>scm:git:https://github.com/GuicedEE/GuicedKafka.git</connection>
+        <developerConnection>scm:git:https://github.com/GuicedEE/GuicedKafka.git</developerConnection>
     </scm>
     <developers>
         <developer>
