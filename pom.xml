@@ -11,7 +11,7 @@
     <packaging>jar</packaging>
     <version>2.7.0-SNAPSHOT</version>
     <name>Guiced Kafka</name>
-    <description>Provides annotation-driven Kafka consumer and producer integration for GuicedEE</description>
+    <description>Provides annotation-driven Kafka consumer and producer integration for Guiced</description>
     <url>https://guicedee.com</url>
     <licenses>
         <license>

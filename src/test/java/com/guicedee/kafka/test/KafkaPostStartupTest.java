@@ -60,7 +60,7 @@ class KafkaPostStartupTest
         assertNotNull(publisher, "Publisher should be bound");
 
         // Send a message
-        publisher.send("test-key", "Hello Kafka from GuicedEE!").onComplete(ar -> {
+        publisher.send("test-key", "Hello Kafka from Guiced!").onComplete(ar -> {
             if (ar.succeeded())
             {
                 System.out.println("Message sent: topic=" + ar.result().getTopic()
@@ -79,7 +79,7 @@ class KafkaPostStartupTest
 
         List<String> messages = TestTopicConsumer.getReceivedMessages();
         assertFalse(messages.isEmpty(), "Should have received at least one message");
-        assertEquals("Hello Kafka from GuicedEE!", messages.get(0));
+        assertEquals("Hello Kafka from Guiced!", messages.get(0));
     }
 
     @Test

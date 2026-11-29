@@ -1,4 +1,4 @@
-# GuicedEE Kafka
+# Guiced Kafka
 
 [![Build](https://github.com/GuicedEE/GuicedKafka/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedKafka/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/kafka)](https://central.sonatype.com/artifact/guiced.net/kafka)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-**Annotation-driven Apache Kafka** integration for the [GuicedEE](https://github.com/GuicedEE) / Vert.x stack.
+**Annotation-driven Apache Kafka** integration for the [Guiced](https://github.com/GuicedEE) / Vert.x stack.
 Declare connections, topics, consumers, and publishers with annotations — everything is discovered at startup via ClassGraph, wired through Guice, and managed by the Vert.x Kafka client.
 
 Built on [Vert.x Kafka Client](https://vertx.io/docs/vertx-kafka-client/java/) · [Apache Kafka](https://kafka.apache.org/) · [Google Guice](https://github.com/google/guice) · JPMS module `com.guicedee.kafka` · Java 25+
@@ -39,7 +39,7 @@ implementation("guiced.net:kafka:2.7.0-SNAPSHOT")
 - **Worker thread support** — `@KafkaTopicOptions(worker = true)` offloads message processing to the Vert.x worker pool
 - **Manual offset commit** — per-topic offset commit with configurable auto-commit
 - **Partition assignment** — subscribe to all partitions or assign a specific partition
-- **Call-scoped message handling** — each message is processed within a GuicedEE `CallScoper` transaction boundary
+- **Call-scoped message handling** — each message is processed within a Guiced `CallScoper` transaction boundary
 - **Environment variable overrides** — every annotation attribute can be overridden via system properties or environment variables at runtime
 - **Graceful shutdown** — all consumers, producers, and admin clients are closed on application shutdown
 
@@ -93,7 +93,7 @@ module my.app {
 }
 ```
 
-**Step 5** — Bootstrap GuicedEE:
+**Step 5** — Bootstrap Guiced:
 
 ```java
 IGuiceContext.instance().inject();
@@ -356,7 +356,7 @@ flowchart LR
     com_guicedee_kafka --> io_vertx_client_kafka["io.vertx.client.kafka<br/>Vert.x Kafka client"]
     com_guicedee_kafka --> org_apache_kafka_client["org.apache.kafka.client<br/>Apache Kafka client"]
     com_guicedee_kafka --> com_guicedee_vertx["com.guicedee.vertx<br/>Vert.x lifecycle"]
-    com_guicedee_kafka --> com_guicedee_client["com.guicedee.client<br/>GuicedEE SPI contracts"]
+    com_guicedee_kafka --> com_guicedee_client["com.guicedee.client<br/>Guiced SPI contracts"]
     com_guicedee_kafka --> io_github_classgraph["io.github.classgraph<br/>annotation scanning"]
     com_guicedee_kafka --> org_apache_commons_lang3["org.apache.commons.lang3<br/>StringUtils"]
 ```

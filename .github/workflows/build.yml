@@ -1,4 +1,4 @@
-name: GuicedEE Kafka
+name: Guiced Kafka
 on:
   workflow_dispatch:
     inputs:
