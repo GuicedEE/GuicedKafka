@@ -6,6 +6,7 @@ import com.guicedee.kafka.implementations.*;
 
 module com.guicedee.kafka {
     requires com.guicedee.jsonrepresentation;
+
     exports com.guicedee.kafka;
     exports com.guicedee.kafka.implementations;
 
@@ -14,18 +15,22 @@ module com.guicedee.kafka {
     requires com.guicedee.vertx;
     requires com.guicedee.client;
     requires static lombok;
-
     requires io.github.classgraph;
     requires org.apache.commons.lang3;
 
-    provides IGuicePostStartup with KafkaPostStartup;
-    provides IGuiceModule with KafkaModule;
-    provides IGuicePreStartup with KafkaPreStartup;
-    provides IGuicePreDestroy with KafkaPreDestroy;
+    provides IGuicePostStartup with
+            KafkaPostStartup;
+    provides IGuiceModule with
+            KafkaModule;
+    provides IGuicePreStartup with
+            KafkaPreStartup;
+    provides IGuicePreDestroy with
+            KafkaPreDestroy;
 
-    opens com.guicedee.kafka to com.google.guice, tools.jackson.databind;
-    opens com.guicedee.kafka.implementations to tools.jackson.databind, com.google.guice;
+    opens com.guicedee.kafka to
+            com.google.guice,
+            tools.jackson.databind;
+    opens com.guicedee.kafka.implementations to
+            tools.jackson.databind,
+            com.google.guice;
 }
-
-
-

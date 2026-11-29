@@ -22,45 +22,46 @@ import java.util.*;
  * discovered annotations at startup.
  */
 @Log4j2
-public class KafkaModule extends AbstractModule implements IGuiceModule<KafkaModule>
-{
+public class KafkaModule extends AbstractModule implements IGuiceModule<KafkaModule> {
     @Getter
     private static final Map<String, KafkaProducer<String, String>> packageProducers = new HashMap<>();
+
     @Getter
     private static final Map<String, KafkaConsumer<String, String>> packageConsumers = new HashMap<>();
+
     @Getter
     private static final Map<String, KafkaAdminClient> adminClients = new HashMap<>();
 
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         Set<String> completedPublishers = new HashSet<>();
 
         KafkaPreStartup.getPackageKafkaConnections().forEach((packageName, connections) -> {
-            for (KafkaConnectionOptions connectionOption : connections)
-            {
+            for (KafkaConnectionOptions connectionOption : connections) {
                 // Create producer config
                 Map<String, String> producerConfig = toProducerConfig(connectionOption);
                 var producer = KafkaProducer.<String, String>create(VertXPreStartup.getVertx(), producerConfig);
                 packageProducers.put(packageName, producer);
-                bind(Key.get(KafkaProducer.class, Names.named(connectionOption.value()))).toInstance(producer);
+                bind(Key.get(KafkaProducer.class, Names.named(connectionOption.value())))
+                        .toInstance(producer);
 
                 // Create consumer config
                 Map<String, String> consumerConfig = toConsumerConfig(connectionOption);
                 var consumer = KafkaConsumer.<String, String>create(VertXPreStartup.getVertx(), consumerConfig);
                 packageConsumers.put(packageName, consumer);
-                bind(Key.get(KafkaConsumer.class, Names.named(connectionOption.value()))).toInstance(consumer);
+                bind(Key.get(KafkaConsumer.class, Names.named(connectionOption.value())))
+                        .toInstance(consumer);
 
                 // Create admin client per connection
                 Map<String, String> adminConfig = new HashMap<>();
                 adminConfig.put("bootstrap.servers", connectionOption.bootstrapServers());
-                if (!Strings.isNullOrEmpty(connectionOption.clientId()))
-                {
+                if (!Strings.isNullOrEmpty(connectionOption.clientId())) {
                     adminConfig.put("client.id", connectionOption.clientId() + "-admin");
                 }
                 KafkaAdminClient adminClient = KafkaAdminClient.create(VertXPreStartup.getVertx(), adminConfig);
                 adminClients.put(connectionOption.value(), adminClient);
-                bind(Key.get(KafkaAdminClient.class, Names.named(connectionOption.value()))).toInstance(adminClient);
+                bind(Key.get(KafkaAdminClient.class, Names.named(connectionOption.value())))
+                        .toInstance(adminClient);
             }
         });
 
@@ -74,13 +75,11 @@ public class KafkaModule extends AbstractModule implements IGuiceModule<KafkaMod
 
         // Bind publishers
         KafkaPreStartup.getPackageKafkaConnections().forEach((packageName, connections) -> {
-            for (KafkaConnectionOptions connectionOption : connections)
-            {
+            for (KafkaConnectionOptions connectionOption : connections) {
                 var producer = packageProducers.get(packageName);
 
                 KafkaPreStartup.getTopicPublisherDefinitions().forEach((topicName, topicDef) -> {
-                    if (!completedPublishers.contains(topicName))
-                    {
+                    if (!completedPublishers.contains(topicName)) {
                         completedPublishers.add(topicName);
                         bind(Key.get(KafkaTopicPublisher.class, Names.named(topicName)))
                                 .toProvider(() -> new KafkaTopicPublisher(producer, topicName))
@@ -94,36 +93,29 @@ public class KafkaModule extends AbstractModule implements IGuiceModule<KafkaMod
     /**
      * Builds the consumer configuration map from annotation options.
      */
-    public static Map<String, String> toConsumerConfig(KafkaConnectionOptions options)
-    {
+    public static Map<String, String> toConsumerConfig(KafkaConnectionOptions options) {
         Map<String, String> config = new HashMap<>();
         config.put("bootstrap.servers", options.bootstrapServers());
         config.put("key.deserializer", options.keyDeserializer());
         config.put("value.deserializer", options.valueDeserializer());
-        if (!Strings.isNullOrEmpty(options.groupId()))
-        {
+        if (!Strings.isNullOrEmpty(options.groupId())) {
             config.put("group.id", options.groupId());
         }
         config.put("auto.offset.reset", options.autoOffsetReset());
         config.put("enable.auto.commit", String.valueOf(options.enableAutoCommit()));
-        if (options.autoCommitIntervalMs() != 5000)
-        {
+        if (options.autoCommitIntervalMs() != 5000) {
             config.put("auto.commit.interval.ms", String.valueOf(options.autoCommitIntervalMs()));
         }
-        if (options.sessionTimeoutMs() != 10000)
-        {
+        if (options.sessionTimeoutMs() != 10000) {
             config.put("session.timeout.ms", String.valueOf(options.sessionTimeoutMs()));
         }
-        if (options.maxPollRecords() != 500)
-        {
+        if (options.maxPollRecords() != 500) {
             config.put("max.poll.records", String.valueOf(options.maxPollRecords()));
         }
-        if (options.requestTimeoutMs() != 30000)
-        {
+        if (options.requestTimeoutMs() != 30000) {
             config.put("request.timeout.ms", String.valueOf(options.requestTimeoutMs()));
         }
-        if (!Strings.isNullOrEmpty(options.clientId()))
-        {
+        if (!Strings.isNullOrEmpty(options.clientId())) {
             config.put("client.id", options.clientId());
         }
         return config;
@@ -132,40 +124,30 @@ public class KafkaModule extends AbstractModule implements IGuiceModule<KafkaMod
     /**
      * Builds the producer configuration map from annotation options.
      */
-    public static Map<String, String> toProducerConfig(KafkaConnectionOptions options)
-    {
+    public static Map<String, String> toProducerConfig(KafkaConnectionOptions options) {
         Map<String, String> config = new HashMap<>();
         config.put("bootstrap.servers", options.bootstrapServers());
         config.put("key.serializer", options.keySerializer());
         config.put("value.serializer", options.valueSerializer());
         config.put("acks", options.acks());
-        if (options.retries() != 0)
-        {
+        if (options.retries() != 0) {
             config.put("retries", String.valueOf(options.retries()));
         }
-        if (options.lingerMs() != 0)
-        {
+        if (options.lingerMs() != 0) {
             config.put("linger.ms", String.valueOf(options.lingerMs()));
         }
-        if (options.batchSize() != 16384)
-        {
+        if (options.batchSize() != 16384) {
             config.put("batch.size", String.valueOf(options.batchSize()));
         }
-        if (options.bufferMemory() != 33554432L)
-        {
+        if (options.bufferMemory() != 33554432L) {
             config.put("buffer.memory", String.valueOf(options.bufferMemory()));
         }
-        if (options.requestTimeoutMs() != 30000)
-        {
+        if (options.requestTimeoutMs() != 30000) {
             config.put("request.timeout.ms", String.valueOf(options.requestTimeoutMs()));
         }
-        if (!Strings.isNullOrEmpty(options.clientId()))
-        {
+        if (!Strings.isNullOrEmpty(options.clientId())) {
             config.put("client.id", options.clientId());
         }
         return config;
     }
 }
-
-
-

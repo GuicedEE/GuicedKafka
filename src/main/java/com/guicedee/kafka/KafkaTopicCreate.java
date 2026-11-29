@@ -14,8 +14,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.PACKAGE})
 @Repeatable(KafkaTopicCreates.class)
-public @interface KafkaTopicCreate
-{
+public @interface KafkaTopicCreate {
     /**
      * @return The topic name to create.
      */
@@ -36,5 +35,3 @@ public @interface KafkaTopicCreate
      */
     boolean ignoreIfExists() default true;
 }
-
-

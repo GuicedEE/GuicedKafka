@@ -14,37 +14,28 @@ import java.util.concurrent.CountDownLatch;
  * Consumer for a topic that is created at startup via @KafkaTopicCreate.
  */
 @KafkaTopicCreate(value = "admin-created-topic", partitions = 2, replicationFactor = 1)
-@KafkaTopicDefinition(
-        value = "admin-created-topic",
-        options = @KafkaTopicOptions(worker = true)
-)
-public class AdminCreatedTopicConsumer implements KafkaTopicConsumer<String, String>
-{
+@KafkaTopicDefinition(value = "admin-created-topic", options = @KafkaTopicOptions(worker = true))
+public class AdminCreatedTopicConsumer implements KafkaTopicConsumer<String, String> {
     private static final CopyOnWriteArrayList<String> receivedMessages = new CopyOnWriteArrayList<>();
     private static volatile CountDownLatch latch = new CountDownLatch(1);
 
-    public static void setLatch(CountDownLatch newLatch)
-    {
+    public static void setLatch(CountDownLatch newLatch) {
         latch = newLatch;
     }
 
-    public static List<String> getReceivedMessages()
-    {
+    public static List<String> getReceivedMessages() {
         return receivedMessages;
     }
 
-    public static void clearMessages()
-    {
+    public static void clearMessages() {
         receivedMessages.clear();
     }
 
     @Override
-    public void consume(KafkaConsumerRecord<String, String> record)
-    {
+    public void consume(KafkaConsumerRecord<String, String> record) {
         System.out.println("Admin-created topic consumer - key=" + record.key() + ", value=" + record.value()
                 + ", partition=" + record.partition());
         receivedMessages.add(record.value());
         latch.countDown();
     }
 }
-

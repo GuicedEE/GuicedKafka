@@ -10,8 +10,6 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.PACKAGE})
-public @interface KafkaTopicCreates
-{
+public @interface KafkaTopicCreates {
     KafkaTopicCreate[] value();
 }
-

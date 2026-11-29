@@ -40,14 +40,19 @@ public class KafkaPreDestroy implements IGuicePreDestroy<KafkaPreDestroy> {
         }
     }
 
-    private static void closeOnce(Object client, Supplier<Future<Void>> close, Set<Object> seen, List<Future<?>> closing) {
+    private static void closeOnce(
+            Object client, Supplier<Future<Void>> close, Set<Object> seen, List<Future<?>> closing) {
         if (seen.add(client)) {
-            try { closing.add(close.get()); }
-            catch (RuntimeException failure) { closing.add(Future.failedFuture(failure)); }
+            try {
+                closing.add(close.get());
+            } catch (RuntimeException failure) {
+                closing.add(Future.failedFuture(failure));
+            }
         }
     }
 
-    @Override public Integer sortOrder() {
+    @Override
+    public Integer sortOrder() {
         return Integer.MAX_VALUE - 1000; // Kotlin drains at MAX-2000; Vert.x closes at MAX-200.
     }
 }

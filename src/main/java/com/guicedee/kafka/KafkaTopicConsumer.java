@@ -8,8 +8,7 @@ import io.vertx.kafka.client.consumer.KafkaConsumerRecord;
  * @param <K> The key type.
  * @param <V> The value type.
  */
-public interface KafkaTopicConsumer<K, V>
-{
+public interface KafkaTopicConsumer<K, V> {
     /**
      * Handles a single Kafka consumer record.
      *
@@ -17,4 +16,3 @@ public interface KafkaTopicConsumer<K, V>
      */
     void consume(KafkaConsumerRecord<K, V> record);
 }
-

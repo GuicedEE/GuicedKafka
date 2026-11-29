@@ -14,8 +14,7 @@ import lombok.extern.log4j.Log4j2;
 @JsonSerialize(as = Void.class)
 @EqualsAndHashCode(of = {"topicName"})
 @Log4j2
-public class KafkaTopicPublisher
-{
+public class KafkaTopicPublisher {
     private final KafkaProducer<String, String> producer;
     private final String topicName;
 
@@ -25,8 +24,7 @@ public class KafkaTopicPublisher
      * @param producer  The Kafka producer used to send messages.
      * @param topicName The topic to publish to.
      */
-    public KafkaTopicPublisher(KafkaProducer<String, String> producer, String topicName)
-    {
+    public KafkaTopicPublisher(KafkaProducer<String, String> producer, String topicName) {
         this.producer = producer;
         this.topicName = topicName;
     }
@@ -37,8 +35,7 @@ public class KafkaTopicPublisher
      * @param value The message value.
      * @return A future with the record metadata.
      */
-    public Future<RecordMetadata> send(String value)
-    {
+    public Future<RecordMetadata> send(String value) {
         return send(null, value);
     }
 
@@ -49,12 +46,14 @@ public class KafkaTopicPublisher
      * @param value The message value.
      * @return A future with the record metadata.
      */
-    public Future<RecordMetadata> send(String key, String value)
-    {
+    public Future<RecordMetadata> send(String key, String value) {
         KafkaProducerRecord<String, String> record = KafkaProducerRecord.create(topicName, key, value);
         return producer.send(record)
-                .onSuccess(metadata -> log.trace("Message sent to topic={}, partition={}, offset={}",
-                        metadata.getTopic(), metadata.getPartition(), metadata.getOffset()))
+                .onSuccess(metadata -> log.trace(
+                        "Message sent to topic={}, partition={}, offset={}",
+                        metadata.getTopic(),
+                        metadata.getPartition(),
+                        metadata.getOffset()))
                 .onFailure(t -> log.error("Failed to send message to topic {}", topicName, t));
     }
 
@@ -66,12 +65,14 @@ public class KafkaTopicPublisher
      * @param partition The target partition.
      * @return A future with the record metadata.
      */
-    public Future<RecordMetadata> send(String key, String value, int partition)
-    {
+    public Future<RecordMetadata> send(String key, String value, int partition) {
         KafkaProducerRecord<String, String> record = KafkaProducerRecord.create(topicName, key, value, partition);
         return producer.send(record)
-                .onSuccess(metadata -> log.trace("Message sent to topic={}, partition={}, offset={}",
-                        metadata.getTopic(), metadata.getPartition(), metadata.getOffset()))
+                .onSuccess(metadata -> log.trace(
+                        "Message sent to topic={}, partition={}, offset={}",
+                        metadata.getTopic(),
+                        metadata.getPartition(),
+                        metadata.getOffset()))
                 .onFailure(t -> log.error("Failed to send message to topic {} partition {}", topicName, partition, t));
     }
 
@@ -80,8 +81,7 @@ public class KafkaTopicPublisher
      *
      * @param value The message value.
      */
-    public void write(String value)
-    {
+    public void write(String value) {
         KafkaProducerRecord<String, String> record = KafkaProducerRecord.create(topicName, value);
         producer.write(record);
     }
@@ -92,8 +92,7 @@ public class KafkaTopicPublisher
      * @param key   The message key.
      * @param value The message value.
      */
-    public void write(String key, String value)
-    {
+    public void write(String key, String value) {
         KafkaProducerRecord<String, String> record = KafkaProducerRecord.create(topicName, key, value);
         producer.write(record);
     }
@@ -103,17 +102,14 @@ public class KafkaTopicPublisher
      *
      * @return A future that completes when flushed.
      */
-    public Future<Void> flush()
-    {
+    public Future<Void> flush() {
         return producer.flush();
     }
 
     /**
      * @return The topic name this publisher targets.
      */
-    public String getTopicName()
-    {
+    public String getTopicName() {
         return topicName;
     }
 }
-

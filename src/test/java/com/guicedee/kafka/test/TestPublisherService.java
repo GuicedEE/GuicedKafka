@@ -8,8 +8,7 @@ import com.google.inject.name.Named;
  * Test service that injects a publisher by topic name,
  * validating that field-based publisher discovery works.
  */
-public class TestPublisherService
-{
+public class TestPublisherService {
     @Inject
     @Named("test-topic")
     private KafkaTopicPublisher testTopicPublisher;
@@ -22,19 +21,15 @@ public class TestPublisherService
     @Named("admin-created-topic")
     private KafkaTopicPublisher adminCreatedPublisher;
 
-    public KafkaTopicPublisher getTestTopicPublisher()
-    {
+    public KafkaTopicPublisher getTestTopicPublisher() {
         return testTopicPublisher;
     }
 
-    public KafkaTopicPublisher getKeyedTopicPublisher()
-    {
+    public KafkaTopicPublisher getKeyedTopicPublisher() {
         return keyedTopicPublisher;
     }
 
-    public KafkaTopicPublisher getAdminCreatedPublisher()
-    {
+    public KafkaTopicPublisher getAdminCreatedPublisher() {
         return adminCreatedPublisher;
     }
 }
-

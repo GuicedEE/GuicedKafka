@@ -10,8 +10,7 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.FIELD, ElementType.PACKAGE})
-public @interface KafkaTopicDefinition
-{
+public @interface KafkaTopicDefinition {
     /**
      * @return The topic name to subscribe to or produce to.
      */
@@ -22,5 +21,3 @@ public @interface KafkaTopicDefinition
      */
     KafkaTopicOptions options() default @KafkaTopicOptions;
 }
-
-

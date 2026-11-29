@@ -11,8 +11,7 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.PACKAGE})
-public @interface KafkaConnectionOptions
-{
+public @interface KafkaConnectionOptions {
     /**
      * @return Logical name of this connection for diagnostics and bindings.
      */
@@ -108,4 +107,3 @@ public @interface KafkaConnectionOptions
      */
     String clientId() default "";
 }
-

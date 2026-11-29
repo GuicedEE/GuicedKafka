@@ -14,13 +14,11 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class KafkaPostStartupTest
-{
+class KafkaPostStartupTest {
     private static org.testcontainers.containers.KafkaContainer kafkaContainer;
 
     @BeforeAll
-    static void startKafka()
-    {
+    static void startKafka() {
         kafkaContainer = new org.testcontainers.containers.KafkaContainer(
                 org.testcontainers.utility.DockerImageName.parse("confluentinc/cp-kafka:7.6.0"));
         kafkaContainer.start();
@@ -30,10 +28,8 @@ class KafkaPostStartupTest
     }
 
     @AfterAll
-    static void stopKafka()
-    {
-        if (kafkaContainer != null)
-        {
+    static void stopKafka() {
+        if (kafkaContainer != null) {
             kafkaContainer.stop();
         }
         System.clearProperty("KAFKA_BOOTSTRAP_SERVERS");
@@ -41,8 +37,7 @@ class KafkaPostStartupTest
 
     @Test
     @Order(1)
-    void testProduceAndConsumeMessage() throws Exception
-    {
+    void testProduceAndConsumeMessage() throws Exception {
         TestTopicConsumer.clearMessages();
         CountDownLatch latch = new CountDownLatch(1);
         TestTopicConsumer.setLatch(latch);
@@ -56,19 +51,17 @@ class KafkaPostStartupTest
         IGuiceContext.instance().inject();
 
         // Get the publisher
-        KafkaTopicPublisher publisher = IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
+        KafkaTopicPublisher publisher =
+                IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
         assertNotNull(publisher, "Publisher should be bound");
 
         // Send a message
         publisher.send("test-key", "Hello Kafka from Guiced!").onComplete(ar -> {
-            if (ar.succeeded())
-            {
+            if (ar.succeeded()) {
                 System.out.println("Message sent: topic=" + ar.result().getTopic()
                         + ", partition=" + ar.result().getPartition()
                         + ", offset=" + ar.result().getOffset());
-            }
-            else
-            {
+            } else {
                 System.err.println("Send failed: " + ar.cause().getMessage());
             }
         });
@@ -84,17 +77,16 @@ class KafkaPostStartupTest
 
     @Test
     @Order(2)
-    void testMultipleMessages() throws Exception
-    {
+    void testMultipleMessages() throws Exception {
         TestTopicConsumer.clearMessages();
         int messageCount = 5;
         CountDownLatch latch = new CountDownLatch(messageCount);
         TestTopicConsumer.setLatch(latch);
 
-        KafkaTopicPublisher publisher = IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
+        KafkaTopicPublisher publisher =
+                IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
 
-        for (int i = 0; i < messageCount; i++)
-        {
+        for (int i = 0; i < messageCount; i++) {
             publisher.send("key-" + i, "message_" + i);
         }
 
@@ -105,13 +97,13 @@ class KafkaPostStartupTest
 
     @Test
     @Order(3)
-    void testKeyedTopicConsumer() throws Exception
-    {
+    void testKeyedTopicConsumer() throws Exception {
         KeyedTopicConsumer.clearMessages();
         CountDownLatch latch = new CountDownLatch(1);
         KeyedTopicConsumer.setLatch(latch);
 
-        KafkaTopicPublisher publisher = IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("keyed-topic")));
+        KafkaTopicPublisher publisher =
+                IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("keyed-topic")));
         assertNotNull(publisher, "Keyed topic publisher should be bound");
 
         publisher.send("my-key", "keyed-value");
@@ -126,13 +118,13 @@ class KafkaPostStartupTest
 
     @Test
     @Order(4)
-    void testFireAndForgetWrite() throws Exception
-    {
+    void testFireAndForgetWrite() throws Exception {
         TestTopicConsumer.clearMessages();
         CountDownLatch latch = new CountDownLatch(1);
         TestTopicConsumer.setLatch(latch);
 
-        KafkaTopicPublisher publisher = IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
+        KafkaTopicPublisher publisher =
+                IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("test-topic")));
         publisher.write("fire-and-forget-value");
 
         boolean received = latch.await(30, TimeUnit.SECONDS);
@@ -142,8 +134,7 @@ class KafkaPostStartupTest
 
     @Test
     @Order(5)
-    void testPublisherServiceInjection()
-    {
+    void testPublisherServiceInjection() {
         // Verify that the TestPublisherService gets its publishers injected
         TestPublisherService service = IGuiceContext.get(TestPublisherService.class);
         assertNotNull(service, "Service should be injectable");
@@ -154,13 +145,13 @@ class KafkaPostStartupTest
 
     @Test
     @Order(6)
-    void testAdminCreatedTopicConsumer() throws Exception
-    {
+    void testAdminCreatedTopicConsumer() throws Exception {
         AdminCreatedTopicConsumer.clearMessages();
         CountDownLatch latch = new CountDownLatch(1);
         AdminCreatedTopicConsumer.setLatch(latch);
 
-        KafkaTopicPublisher publisher = IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("admin-created-topic")));
+        KafkaTopicPublisher publisher =
+                IGuiceContext.get(Key.get(KafkaTopicPublisher.class, Names.named("admin-created-topic")));
         assertNotNull(publisher, "Admin-created topic publisher should be bound");
 
         publisher.send("admin-key", "admin-value");
@@ -175,10 +166,10 @@ class KafkaPostStartupTest
 
     @Test
     @Order(7)
-    void testPackageInfoConnectionDiscovery()
-    {
+    void testPackageInfoConnectionDiscovery() {
         // Verify that package-level connections were discovered
-        assertFalse(KafkaPreStartup.getPackageKafkaConnections().isEmpty(),
+        assertFalse(
+                KafkaPreStartup.getPackageKafkaConnections().isEmpty(),
                 "Should have discovered at least one package-level connection");
 
         // Verify the connection name matches what's in package-info.java
@@ -188,4 +179,3 @@ class KafkaPostStartupTest
         assertTrue(foundTestConnection, "Should have found 'test-connection' from package-info.java");
     }
 }
-

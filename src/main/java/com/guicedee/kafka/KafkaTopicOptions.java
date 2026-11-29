@@ -10,8 +10,7 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
-public @interface KafkaTopicOptions
-{
+public @interface KafkaTopicOptions {
     /**
      * @return Whether to auto-commit offsets for this consumer.
      */
@@ -42,4 +41,3 @@ public @interface KafkaTopicOptions
      */
     boolean pauseOnStart() default false;
 }
-
