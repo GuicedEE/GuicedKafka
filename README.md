@@ -26,7 +26,7 @@ Built on [Vert.x Kafka Client](https://vertx.io/docs/vertx-kafka-client/java/) Â
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:kafka:2.6.0")
+implementation("guiced.net:kafka:2.7.0-SNAPSHOT")
 ```
 </details>
 

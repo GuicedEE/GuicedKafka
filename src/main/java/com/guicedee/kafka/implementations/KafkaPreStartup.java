@@ -1,6 +1,7 @@
 package com.guicedee.kafka.implementations;
 
 import com.guicedee.client.utils.ClassLoading;
+import com.guicedee.client.utils.Discovery;
 
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
@@ -17,6 +18,7 @@ import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.*;
@@ -87,12 +89,53 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
     public List<Future<Boolean>> onStartup()
     {
         return List.of(VertXPreStartup.getVertx().executeBlocking(() -> {
-            ScanResult scanResult = IGuiceContext.instance().getScanResult();
             Set<Class<?>> completedConsumers = new HashSet<>();
-            processConnections(scanResult, completedConsumers);
-            processPackageConnections(scanResult, completedConsumers);
+            if (Discovery.isSpiOnly()) {
+                processRegisteredConnections(completedConsumers);
+            } else {
+                ScanResult scanResult = IGuiceContext.instance().getScanResult();
+                processConnections(scanResult, completedConsumers);
+                processPackageConnections(scanResult, completedConsumers);
+            }
             return true;
         }));
+    }
+
+    private void processRegisteredConnections(Set<Class<?>> completedConsumers)
+    {
+        for (Class<?> source : Discovery.annotatedClasses(KafkaConnectionOptions.class))
+        {
+            if (!source.getSimpleName().equals("package-info"))
+                registerConnection(source.getPackageName(), source.getAnnotation(KafkaConnectionOptions.class),
+                        source, completedConsumers);
+        }
+        for (Package source : Discovery.registeredPackages())
+        {
+            String name = source.getName();
+            var connection = source.getAnnotation(KafkaConnectionOptions.class);
+            if (connection != null && !packageKafkaConnections.containsKey(name))
+                registerConnection(name, connection, source, completedConsumers);
+            processTopicCreateAnnotations(source, packageConnectionNames.getOrDefault(name, "default"));
+        }
+    }
+
+    private void registerConnection(String packageName, KafkaConnectionOptions annotation,
+                                    AnnotatedElement source, Set<Class<?>> completedConsumers)
+    {
+        var connection = wrapConnectionOptions(annotation.value(), annotation);
+        String name = connection.value();
+        packageKafkaConnections.computeIfAbsent(packageName, ignored -> new ArrayList<>()).add(connection);
+        packageConnectionNames.put(packageName, name);
+        processTopicCreateAnnotations(source, name);
+
+        for (Class<?> type : Discovery.registeredClasses())
+        {
+            if (!type.getPackageName().equals(packageName) && !type.getPackageName().startsWith(packageName + "."))
+                continue;
+            if (KafkaTopicConsumer.class.isAssignableFrom(type) && type.isAnnotationPresent(KafkaTopicDefinition.class))
+                registerConsumer(type.asSubclass(KafkaTopicConsumer.class), name, completedConsumers);
+            registerFieldPublishers(type, name);
+        }
     }
 
     private void processConnections(ScanResult scanResult, Set<Class<?>> completedConsumers)
@@ -168,7 +211,7 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
     /**
      * Processes @KafkaTopicCreate and @KafkaTopicCreates annotations.
      */
-    private void processTopicCreateAnnotations(Class<?> clazz, String connectionName)
+    private void processTopicCreateAnnotations(AnnotatedElement clazz, String connectionName)
     {
         // Handle repeatable annotations
         KafkaTopicCreate[] creates = clazz.getAnnotationsByType(KafkaTopicCreate.class);
@@ -242,26 +285,32 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         for (ClassInfo consumerClassInfo : consumers)
         {
             Class<? extends KafkaTopicConsumer> consumerClass = (Class<? extends KafkaTopicConsumer>) ClassLoading.loadClass(consumerClassInfo);
-            if (completedConsumers.contains(consumerClass))
-            {
-                continue;
-            }
-            completedConsumers.add(consumerClass);
-
-            var topicDef = consumerClass.getAnnotation(KafkaTopicDefinition.class);
-            KafkaTopicDefinition wrappedDef = wrapTopicDefinition(topicDef);
-            String topicName = wrappedDef.value();
-
-            topicConsumerDefinitions.put(topicName, wrappedDef);
-            topicConsumerClass.put(topicName, consumerClass);
-            topicConsumerKeys.put(topicName, Key.get(consumerClass, Names.named(topicName)));
-            topicConnectionNames.putIfAbsent(topicName, connectionName);
-
-            // Also register publisher for this topic
-            registerPublisher(topicName, connectionName, wrappedDef);
-
-            log.debug("Found Kafka Topic Consumer - {} - {}", topicName, connectionName);
+            registerConsumer(consumerClass, connectionName, completedConsumers);
         }
+    }
+
+    private void registerConsumer(Class<? extends KafkaTopicConsumer> consumerClass, String connectionName,
+                                  Set<Class<?>> completedConsumers)
+    {
+        if (completedConsumers.contains(consumerClass))
+        {
+            return;
+        }
+        completedConsumers.add(consumerClass);
+
+        var topicDef = consumerClass.getAnnotation(KafkaTopicDefinition.class);
+        KafkaTopicDefinition wrappedDef = wrapTopicDefinition(topicDef);
+        String topicName = wrappedDef.value();
+
+        topicConsumerDefinitions.put(topicName, wrappedDef);
+        topicConsumerClass.put(topicName, consumerClass);
+        topicConsumerKeys.put(topicName, Key.get(consumerClass, Names.named(topicName)));
+        topicConnectionNames.putIfAbsent(topicName, connectionName);
+
+        // Also register publisher for this topic
+        registerPublisher(topicName, connectionName, wrappedDef);
+
+        log.debug("Found Kafka Topic Consumer - {} - {}", topicName, connectionName);
     }
 
     private void processPublishers(List<ClassInfo> classInfos, String connectionName)
@@ -270,15 +319,15 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
                 .filter(info -> info.hasDeclaredFieldAnnotation(KafkaTopicDefinition.class) ||
                         info.getFieldInfo().stream()
                                 .anyMatch(a -> a.getTypeSignatureOrTypeDescriptor().toString().equals("com.guicedee.kafka.KafkaTopicPublisher")))
-                .forEach(publisherClassInfo -> registerFieldPublishers(publisherClassInfo, connectionName));
+                .forEach(publisherClassInfo -> registerFieldPublishers(ClassLoading.loadClass(publisherClassInfo), connectionName));
     }
 
-    private void registerFieldPublishers(ClassInfo publisherClassInfo, String connectionName)
+    private void registerFieldPublishers(Class<?> publisherClass, String connectionName)
     {
-        var fields = getPublisherFields(publisherClassInfo);
+        var fields = getPublisherFields(publisherClass);
         for (Field field : fields)
         {
-            String topicName = getTopicNameFromField(field, publisherClassInfo);
+            String topicName = getTopicNameFromField(field, publisherClass);
             if (topicName != null && !topicPublisherDefinitions.containsKey(topicName))
             {
                 var topicDef = field.getAnnotation(KafkaTopicDefinition.class);
@@ -296,7 +345,7 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         topicConnectionNames.putIfAbsent(topicName, connectionName);
     }
 
-    private String getTopicNameFromField(Field field, ClassInfo publisherClassInfo)
+    private String getTopicNameFromField(Field field, Class<?> publisherClass)
     {
         if (field.isAnnotationPresent(Named.class))
         {
@@ -308,14 +357,13 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup>
         }
         else
         {
-            var topicDef = ClassLoading.loadClass(publisherClassInfo).getAnnotation(KafkaTopicDefinition.class);
+            var topicDef = publisherClass.getAnnotation(KafkaTopicDefinition.class);
             return topicDef != null ? topicDef.value() : null;
         }
     }
 
-    private List<Field> getPublisherFields(ClassInfo aClass)
+    private List<Field> getPublisherFields(Class<?> clazz)
     {
-        Class<?> clazz = ClassLoading.loadClass(aClass);
         return Arrays.stream(clazz.getDeclaredFields())
                 .filter(field -> !Modifier.isFinal(field.getModifiers()) && !Modifier.isStatic(field.getModifiers()))
                 .filter(field -> {
