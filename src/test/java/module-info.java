@@ -13,4 +13,7 @@ module com.guicedee.kafka.test {
             tools.jackson.databind,
             io.github.classgraph,
             org.junit.platform.commons;
+
+    provides com.guicedee.client.services.IGuiceDiscovery with
+            com.guicedee.kafka.test.KafkaResetTest.Fixture;
 }

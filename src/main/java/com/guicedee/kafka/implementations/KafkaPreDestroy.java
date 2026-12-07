@@ -37,6 +37,7 @@ public class KafkaPreDestroy implements IGuicePreDestroy<KafkaPreDestroy> {
             KafkaModule.getPackageProducers().clear();
             KafkaModule.getAdminClients().clear();
             KafkaPostStartup.getAdminClients().clear();
+            KafkaPreStartup.clearDiscovery();
         }
     }
 

@@ -84,6 +84,18 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup> {
     @Getter
     private static final Map<String, String> packageConnectionNames = new HashMap<>();
 
+    static void clearDiscovery() {
+        packageKafkaConnections.clear();
+        topicConsumerDefinitions.clear();
+        topicConsumerClass.clear();
+        topicConsumerKeys.clear();
+        topicPublisherDefinitions.clear();
+        topicPublisherKeys.clear();
+        topicConnectionNames.clear();
+        topicCreateDefinitions.clear();
+        packageConnectionNames.clear();
+    }
+
     @Override
     public List<Future<Boolean>> onStartup() {
         return List.of(VertXPreStartup.getVertx().executeBlocking(() -> {
@@ -257,20 +269,19 @@ public class KafkaPreStartup implements IGuicePreStartup<KafkaPreStartup> {
             ScanResult scanResult, ClassInfo classInfo, Set<Class<?>> completedConsumers, boolean publishers) {
         log.debug("Found Kafka Connection - {}", classInfo.getName());
 
-        var connectionAnnotation = ClassLoading.loadClass(classInfo).getAnnotation(KafkaConnectionOptions.class);
+        var connectionClass = ClassLoading.loadClass(classInfo);
+        var connectionAnnotation = connectionClass.getAnnotation(KafkaConnectionOptions.class);
         KafkaConnectionOptions wrapped = wrapConnectionOptions(connectionAnnotation.value(), connectionAnnotation);
         String connectionName = wrapped.value();
-        packageKafkaConnections
-                .computeIfAbsent(classInfo.getPackageName(), k -> new ArrayList<>())
-                .add(wrapped);
-        packageConnectionNames.put(classInfo.getPackageName(), connectionName);
-
-        // Scan for topic creation annotations on this class too
-        processTopicCreateAnnotations(ClassLoading.loadClass(classInfo), connectionName);
 
         var classInfos = scanResult.getPackageInfo(classInfo.getPackageName()).getClassInfoRecursive();
 
         if (!publishers) {
+            packageKafkaConnections
+                    .computeIfAbsent(classInfo.getPackageName(), k -> new ArrayList<>())
+                    .add(wrapped);
+            packageConnectionNames.put(classInfo.getPackageName(), connectionName);
+            processTopicCreateAnnotations(connectionClass, connectionName);
             processConsumers(classInfos, connectionName, completedConsumers);
         } else {
             processPublishers(classInfos, connectionName);
