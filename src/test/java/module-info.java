@@ -15,5 +15,13 @@ module com.guicedee.kafka.test {
             org.junit.platform.commons;
 
     provides com.guicedee.client.services.IGuiceDiscovery with
-            com.guicedee.kafka.test.KafkaResetTest.Fixture;
+            com.guicedee.kafka.test.reset.KafkaResetTest.Fixture;
+    provides com.guicedee.client.services.config.IPackageRejectListScanner with
+            com.guicedee.kafka.test.reset.ResetFixtureRejectList;
+
+    opens com.guicedee.kafka.test.reset to
+            com.google.guice,
+            tools.jackson.databind,
+            io.github.classgraph,
+            org.junit.platform.commons;
 }

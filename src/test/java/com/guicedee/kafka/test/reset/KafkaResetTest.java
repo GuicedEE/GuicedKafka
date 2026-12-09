@@ -1,4 +1,4 @@
-package com.guicedee.kafka.test;
+package com.guicedee.kafka.test.reset;
 
 import com.google.inject.Key;
 import com.google.inject.name.Names;
@@ -15,7 +15,10 @@ import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.kafka.admin.KafkaAdminClient;
 import io.vertx.kafka.admin.NewTopic;
+import io.vertx.kafka.client.consumer.KafkaConsumer;
 import io.vertx.kafka.client.consumer.KafkaConsumerRecord;
+import io.vertx.kafka.client.producer.KafkaProducer;
+import io.vertx.kafka.client.producer.KafkaProducerRecord;
 import org.apache.kafka.common.errors.GroupIdNotFoundException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -49,6 +52,18 @@ public class KafkaResetTest {
             var admin = KafkaAdminClient.create(observerVertx, Map.of("bootstrap.servers", broker.getBootstrapServers()));
             Map<String, String> properties = new HashMap<>();
             var context = IGuiceContext.instance();
+            // Caller-owned clients that Guice never sees: they must survive both destroys untouched.
+            var callerReceived = new LinkedBlockingQueue<String>();
+            var callerConsumer = KafkaConsumer.<String, String>create(observerVertx, Map.of(
+                    "bootstrap.servers", broker.getBootstrapServers(),
+                    "group.id", "caller-group",
+                    "auto.offset.reset", "earliest",
+                    "key.deserializer", "org.apache.kafka.common.serialization.StringDeserializer",
+                    "value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer"));
+            var callerProducer = KafkaProducer.<String, String>create(observerVertx, Map.of(
+                    "bootstrap.servers", broker.getBootstrapServers(),
+                    "key.serializer", "org.apache.kafka.common.serialization.StringSerializer",
+                    "value.serializer", "org.apache.kafka.common.serialization.StringSerializer"));
             try {
                 set(properties, "GUICEDEE_DISCOVERY_MODE", "spi");
                 set(properties, ENABLED, "true");
@@ -56,13 +71,17 @@ public class KafkaResetTest {
                 set(properties, GROUP, "reset-group-a");
                 set(properties, "KAFKA_RESET_CONNECTION_BOOTSTRAP_SERVERS", broker.getBootstrapServers());
                 await(admin.createTopics(List.of(new NewTopic("reset-a", 1, (short) 1),
-                        new NewTopic("reset-b", 1, (short) 1))));
+                        new NewTopic("reset-b", 1, (short) 1), new NewTopic("reset-caller", 1, (short) 1))));
+                callerConsumer.handler(record -> callerReceived.offer(record.value()));
+                await(callerConsumer.subscribe("reset-caller"));
+                waitForMembers(admin, "caller-group", 1);
 
                 var first = start(context);
                 waitForMembers(admin, "reset-group-a", 1);
                 send(first.getInstance(publisher("reset-a")), "reset-a", "message-a");
                 context.destroy();
                 waitForMembers(admin, "reset-group-a", 0);
+                waitForMembers(admin, "caller-group", 1);
                 assertClean();
 
                 System.setProperty(TOPIC, "reset-b");
@@ -75,7 +94,12 @@ public class KafkaResetTest {
                 send(second.getInstance(publisher("reset-b")), "reset-b", "message-b");
                 context.destroy();
                 waitForMembers(admin, "reset-group-b", 0);
+                waitForMembers(admin, "caller-group", 1);
                 assertClean();
+                // The caller-owned producer and consumer still work after both teardowns.
+                await(callerProducer.send(KafkaProducerRecord.create("reset-caller", "key", "caller-after")));
+                assertEquals("caller-after", callerReceived.poll(15, TimeUnit.SECONDS));
+                assertNull(callerReceived.poll(500, TimeUnit.MILLISECONDS));
 
                 set(properties, "KAFKA_RESET_CONNECTION_KEY_DESERIALIZER", "invalid.fixture.Deserializer");
                 var failed = assertThrows(RuntimeException.class, () -> start(context));
@@ -101,6 +125,8 @@ public class KafkaResetTest {
                     });
                     RECEIVED.clear();
                     try {
+                        await(callerProducer.close());
+                        await(callerConsumer.close());
                         await(admin.close());
                     } finally {
                         await(observerVertx.close());

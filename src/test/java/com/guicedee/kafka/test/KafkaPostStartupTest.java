@@ -25,10 +25,16 @@ class KafkaPostStartupTest {
 
         // Set the bootstrap servers so the annotation env override picks it up
         System.setProperty("KAFKA_BOOTSTRAP_SERVERS", kafkaContainer.getBootstrapServers());
+
+        // Register modules for ClassGraph scanning
+        IGuiceContext.registerModule("com.guicedee.kafka");
+        IGuiceContext.registerModule("com.guicedee.kafka.test");
     }
 
     @AfterAll
     static void stopKafka() {
+        // Destroy the injector so later tests in the same JVM start from a clean lifecycle.
+        IGuiceContext.instance().destroy();
         if (kafkaContainer != null) {
             kafkaContainer.stop();
         }
@@ -46,7 +52,9 @@ class KafkaPostStartupTest {
                 .getConfig()
                 .setClasspathScanning(true)
                 .setAnnotationScanning(true)
-                .setFieldScanning(true);
+                .setFieldScanning(true)
+                // Keep the reset fixture's annotated classes (see ResetFixtureRejectList) out of this scan.
+                .setExcludePackages(true);
 
         IGuiceContext.instance().inject();
 
