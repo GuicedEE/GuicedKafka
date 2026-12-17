@@ -1,7 +1,7 @@
 # Guiced Kafka
 
 [![Build](https://github.com/GuicedEE/GuicedKafka/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedKafka/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/kafka)](https://central.sonatype.com/artifact/guiced.net/kafka)
+[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/kafka)](https://central.sonatype.com/artifact/com.guicedee/kafka)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -17,7 +17,7 @@ Built on [Vert.x Kafka Client](https://vertx.io/docs/vertx-kafka-client/java/) Â
 
 ```xml
 <dependency>
-  <groupId>guiced.net</groupId>
+  <groupId>com.guicedee</groupId>
   <artifactId>kafka</artifactId>
 </dependency>
 ```
@@ -26,7 +26,7 @@ Built on [Vert.x Kafka Client](https://vertx.io/docs/vertx-kafka-client/java/) Â
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:kafka:2.7.0-SNAPSHOT")
+implementation("com.guicedee:kafka:2.7.0")
 ```
 </details>
 
