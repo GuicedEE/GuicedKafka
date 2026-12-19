@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Kafka test messaging package.
  * Connection and topic definitions are declared at the package level.

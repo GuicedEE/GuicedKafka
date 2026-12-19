@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.kafka;
 
 import tools.jackson.databind.annotation.JsonSerialize;

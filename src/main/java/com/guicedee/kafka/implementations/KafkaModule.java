@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.kafka.implementations;
 
 import com.google.common.base.Strings;
